@@ -4,11 +4,15 @@ import (
 	"flicknfit_backend/config"
 	"flicknfit_backend/models"
 	"fmt"
+	"crypto/tls"
+	"crypto/x509"
+	"io/ioutil"
 	"log/slog"
 	"time"
 
 	"github.com/sirupsen/logrus"
-	"gorm.io/driver/mysql"
+	mysql "github.com/go-sql-driver/mysql"
+	gormmysql "gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
@@ -22,16 +26,70 @@ func ConnectDB(cfg *config.Config, logger *logrus.Logger) (*gorm.DB, error) {
 
 	// Use DSN (Data Source Name) format for MySQL connection string.
 	// The DSN format is "user:password@tcp(host:port)/database?charset=utf8mb4&parseTime=True&loc=Local".
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
+	tlsParam := ""
+	// Configure TLS if enabled or SSL mode specified
+	if cfg.DBEnableSSL || cfg.DBSSLMode != "" {
+		// Map common modes to driver values
+		switch cfg.DBSSLMode {
+		case "skip-verify":
+			tlsParam = "tls=skip-verify"
+		case "true", "required":
+			tlsParam = "tls=true"
+		case "preferred":
+			tlsParam = "tls=preferred"
+		default:
+			tlsParam = "" // will set custom below if certs provided
+		}
+
+		// If cert paths provided, register custom TLS config
+		if cfg.DBRootCert != "" || (cfg.DBCertPath != "" && cfg.DBKeyPath != "") {
+			certPool := x509.NewCertPool()
+			if cfg.DBRootCert != "" {
+				if pem, readErr := ioutil.ReadFile(cfg.DBRootCert); readErr == nil {
+					certPool.AppendCertsFromPEM(pem)
+				} else {
+					logger.Warn("Failed to read DB_ROOT_CERT", slog.Any("error", readErr))
+				}
+			}
+
+			var certs []tls.Certificate
+			if cfg.DBCertPath != "" && cfg.DBKeyPath != "" {
+				if cert, loadErr := tls.LoadX509KeyPair(cfg.DBCertPath, cfg.DBKeyPath); loadErr == nil {
+					certs = append(certs, cert)
+				} else {
+					logger.Warn("Failed to load client cert/key", slog.Any("error", loadErr))
+				}
+			}
+
+			tlsConfig := &tls.Config{
+				RootCAs:            certPool,
+				Certificates:       certs,
+				InsecureSkipVerify: cfg.DBSSLMode == "skip-verify",
+			}
+			// Register custom TLS config name
+			if regErr := mysql.RegisterTLSConfig("custom", tlsConfig); regErr != nil {
+				logger.Warn("Failed to register custom TLS config", slog.Any("error", regErr))
+			} else {
+				tlsParam = "tls=custom"
+			}
+		}
+	}
+
+	params := "charset=utf8mb4&parseTime=True&loc=Local"
+	if tlsParam != "" {
+		params = params + "&" + tlsParam
+	}
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?%s",
 		cfg.DBUser,
 		cfg.DBPassword,
 		cfg.DBHost,
 		cfg.DBPort,
 		cfg.DBName,
+		params,
 	)
 
 	// Open the database connection.
-	DB, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	DB, err = gorm.Open(gormmysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		logger.Error("Failed to connect to database!", "error", err)
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
@@ -50,6 +108,9 @@ func ConnectDB(cfg *config.Config, logger *logrus.Logger) (*gorm.DB, error) {
 	sqlDB.SetConnMaxLifetime(time.Hour)
 
 	logger.Info("Database connection established!")
+	if tlsParam != "" {
+		logger.Info("MySQL TLS enabled", slog.String("tls", tlsParam))
+	}
 	return DB, nil
 }
 
@@ -77,6 +138,9 @@ func Migrate(db *gorm.DB, logger *logrus.Logger) {
 		&models.FaceScanHistory{},
 		&models.ColorToneRecommendation{},
 		&models.ProductClick{},
+		&models.FAQ{},
+		&models.SupportTopic{},
+		&models.PrivacySection{},
 	)
 	if err != nil {
 		logger.Error("Failed to migrate database schema!", slog.Any("error", err))

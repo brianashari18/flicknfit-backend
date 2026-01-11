@@ -5,7 +5,6 @@ import (
 	"flicknfit_backend/errors"
 	"flicknfit_backend/models"
 	"flicknfit_backend/repositories"
-	"strings"
 )
 
 // WardrobeService defines business logic for wardrobe management
@@ -48,11 +47,6 @@ func (s *wardrobeService) GetUserWardrobe(userID uint64) (map[string][]models.Us
 
 // GetWardrobeByCategory retrieves wardrobe items by specific category
 func (s *wardrobeService) GetWardrobeByCategory(userID uint64, category string) ([]models.UserWardrobe, error) {
-	// Validate category
-	if !s.isValidCategory(category) {
-		return nil, errors.NewValidationError("Invalid wardrobe category")
-	}
-
 	items, err := s.wardrobeRepo.GetWardrobeByCategory(userID, category)
 	if err != nil {
 		return nil, errors.NewDatabaseError("get wardrobe by category", err)
@@ -63,14 +57,11 @@ func (s *wardrobeService) GetWardrobeByCategory(userID uint64, category string) 
 
 // CreateWardrobeItem creates a new wardrobe item
 func (s *wardrobeService) CreateWardrobeItem(userID uint64, dto *dtos.CreateWardrobeItemDTO) error {
-	// Validate category
-	if !s.isValidCategory(dto.Category) {
-		return errors.NewValidationError("Invalid wardrobe category")
-	}
-
 	item := &models.UserWardrobe{
 		UserID:   userID,
-		Category: strings.ToLower(dto.Category),
+		Category: dto.Category,
+		Style:    dto.Style,
+		Color:    dto.Color,
 		ImageURL: dto.ImageURL,
 	}
 
@@ -97,10 +88,13 @@ func (s *wardrobeService) UpdateWardrobeItem(userID uint64, itemID uint64, dto *
 
 	// Update fields
 	if dto.Category != "" {
-		if !s.isValidCategory(dto.Category) {
-			return errors.NewValidationError("Invalid wardrobe category")
-		}
-		item.Category = strings.ToLower(dto.Category)
+		item.Category = dto.Category
+	}
+	if dto.Style != "" {
+		item.Style = dto.Style
+	}
+	if dto.Color != "" {
+		item.Color = dto.Color
 	}
 	if dto.ImageURL != "" {
 		item.ImageURL = dto.ImageURL
@@ -143,20 +137,4 @@ func (s *wardrobeService) GetWardrobeCategories(userID uint64) ([]string, error)
 	}
 
 	return categories, nil
-}
-
-// isValidCategory validates wardrobe categories
-func (s *wardrobeService) isValidCategory(category string) bool {
-	validCategories := []string{
-		"top", "bottom", "outerwear", "footwear", "accessories",
-		"dress", "activewear", "underwear", "sleepwear", "formal",
-	}
-
-	category = strings.ToLower(category)
-	for _, valid := range validCategories {
-		if category == valid {
-			return true
-		}
-	}
-	return false
 }

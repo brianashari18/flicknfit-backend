@@ -18,6 +18,13 @@ type SavedItemDTO struct {
 	Quantity      int            `json:"quantity"`
 	ItemPrice     int            `json:"item_price"`
 	ProductItem   ProductItemDTO `json:"product_item"`
+	
+	// Canvas layout fields for outfit creation
+	PositionX float64 `json:"position_x"`
+	PositionY float64 `json:"position_y"`
+	Scale     float64 `json:"scale"`
+	Rotation  float64 `json:"rotation"`
+	ZIndex    int     `json:"z_index"`
 }
 
 // AddProductItemToSavedItemsRequestDTO is used for adding a new product item to the shopping cart.
@@ -53,5 +60,10 @@ func ToSavedItemDTO(item *models.SavedItemsList) SavedItemDTO {
 		Quantity:      item.Quantity,
 		ItemPrice:     item.ProductItem.Price,
 		ProductItem:   ToProductItemDTO(item.ProductItem),
+		PositionX:     item.PositionX,
+		PositionY:     item.PositionY,
+		Scale:         item.Scale,
+		Rotation:      item.Rotation,
+		ZIndex:        item.ZIndex,
 	}
 }

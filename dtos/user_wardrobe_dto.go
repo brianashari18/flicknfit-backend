@@ -7,13 +7,17 @@ import (
 
 // CreateWardrobeItemDTO for creating a new wardrobe item
 type CreateWardrobeItemDTO struct {
-	Category string `json:"category" validate:"required,min=2,max=50"`
+	Category string `json:"category" validate:"required,min=2,max=255"`
+	Style    string `json:"style"`
+	Color    string `json:"color"`
 	ImageURL string `json:"image_url" validate:"required,url"`
 }
 
 // UpdateWardrobeItemDTO for updating a wardrobe item
 type UpdateWardrobeItemDTO struct {
-	Category string `json:"category,omitempty" validate:"omitempty,min=2,max=50"`
+	Category string `json:"category,omitempty" validate:"omitempty,min=2,max=255"`
+	Style    string `json:"style,omitempty"`
+	Color    string `json:"color,omitempty"`
 	ImageURL string `json:"image_url,omitempty" validate:"omitempty,url"`
 }
 
@@ -22,6 +26,8 @@ type WardrobeItemResponseDTO struct {
 	ID        uint64    `json:"id"`
 	UserID    uint64    `json:"user_id"`
 	Category  string    `json:"category"`
+	Style     string    `json:"style"`
+	Color     string    `json:"color"`
 	ImageURL  string    `json:"image_url"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -46,6 +52,8 @@ func ToWardrobeItemResponseDTO(item models.UserWardrobe) WardrobeItemResponseDTO
 		ID:        item.ID,
 		UserID:    item.UserID,
 		Category:  item.Category,
+		Style:     item.Style,
+		Color:     item.Color,
 		ImageURL:  item.ImageURL,
 		CreatedAt: item.CreatedAt,
 		UpdatedAt: item.UpdatedAt,

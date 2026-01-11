@@ -4,6 +4,7 @@ import (
 	"flicknfit_backend/config"
 	"flicknfit_backend/services"
 	"flicknfit_backend/utils"
+	"log"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
@@ -20,6 +21,7 @@ func AuthMiddleware() fiber.Handler {
 	}
 
 	return func(c *fiber.Ctx) error {
+		log.Printf("AuthMiddleware hit for path: %s", c.Path())
 		authHeader := c.Get("Authorization")
 		if authHeader == "" {
 			return utils.SendError(c, fiber.StatusUnauthorized, "Missing authorization header")

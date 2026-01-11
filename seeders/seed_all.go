@@ -24,5 +24,14 @@ func SeedAll(db *gorm.DB) error {
 	if err := SeedReviews(db); err != nil {
 		return err
 	}
+	if err := SeedFAQs(db); err != nil {
+		return err
+	}
+	if err := SeedSupportTopics(db); err != nil {
+		return err
+	}
+	if err := SeedPrivacySections(db); err != nil {
+		return err
+	}
 	return nil
 }

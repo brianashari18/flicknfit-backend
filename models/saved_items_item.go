@@ -15,6 +15,13 @@ type SavedItemsList struct {
 	CreatedAt     time.Time `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt     time.Time `gorm:"autoUpdateTime" json:"updated_at"`
 
+	// Canvas layout fields for outfit creation
+	PositionX float64 `gorm:"type:decimal(10,2);default:0" json:"position_x"`
+	PositionY float64 `gorm:"type:decimal(10,2);default:0" json:"position_y"`
+	Scale     float64 `gorm:"type:decimal(10,4);default:1" json:"scale"`
+	Rotation  float64 `gorm:"type:decimal(10,2);default:0" json:"rotation"`
+	ZIndex    int     `gorm:"default:0" json:"z_index"`
+
 	// Relationships
 	SavedItems  SavedItems  `gorm:"foreignKey:SavedItemsID;references:ID"`
 	ProductItem ProductItem `gorm:"foreignKey:ProductItemID"`

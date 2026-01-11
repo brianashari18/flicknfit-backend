@@ -56,6 +56,7 @@ func LoadConfig() (*Config, error) {
 		DBCertPath:             os.Getenv("DB_CERT_PATH"),
 		DBKeyPath:              os.Getenv("DB_KEY_PATH"),
 		DBRootCert:             os.Getenv("DB_ROOT_CERT"),
+		DBEnableSSL:            os.Getenv("DB_ENABLE_SSL") == "true",
 		JwtSecretKey:           os.Getenv("JWT_SECRET_KEY"),
 		SmtpHost:               os.Getenv("SMTP_HOST"),
 		SmtpUser:               os.Getenv("SMTP_USER"),
@@ -84,7 +85,7 @@ func LoadConfig() (*Config, error) {
 	if cfg.AppPort == "" {
 		return nil, errors.New("APP_PORT environment variable is not set")
 	}
-	if cfg.DBUser == "" || cfg.DBPassword == "" || cfg.DBHost == "" || cfg.DBPort == "" || cfg.DBName == "" {
+	if cfg.DBUser == "" || cfg.DBHost == "" || cfg.DBPort == "" || cfg.DBName == "" {
 		return nil, errors.New("database environment variables are not fully set")
 	}
 	if cfg.JwtSecretKey == "" {

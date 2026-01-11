@@ -10,7 +10,7 @@ type ProductItem struct {
 	Price     int    `gorm:"not null" json:"price"`
 	Stock     int    `gorm:"not null" json:"stock"`
 	Sold      int    `gorm:"default:0" json:"sold"`
-	PhotoURL  string `gorm:"size:255" json:"photo_url"`
+	PhotoURL  string `gorm:"type:text" json:"photo_url"`
 
 	// Relationships
 	Product        Product                `gorm:"foreignKey:ProductID"`

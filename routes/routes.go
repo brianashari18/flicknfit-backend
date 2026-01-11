@@ -3,6 +3,7 @@ package routes
 import (
 	"flicknfit_backend/container"
 	"flicknfit_backend/middlewares"
+	"log"
 
 	"github.com/gofiber/fiber/v2"
 	fiberSwagger "github.com/swaggo/fiber-swagger"
@@ -21,6 +22,18 @@ func SetupRoutes(app *fiber.App, db *gorm.DB, container *container.Container) {
 	// Setup Swagger documentation
 	app.Get("/swagger/*", fiberSwagger.WrapHandler)
 
+	// Direct route registration for debugging
+	app.Post("/api/v1/debug/upload", container.Controllers.Upload.UploadImage)
+	
+	// Debug route to list buckets
+	app.Get("/api/v1/debug/buckets", func(c *fiber.Ctx) error {
+		buckets, err := container.Services.SupabaseStorage.ListBuckets()
+		if err != nil {
+			return c.Status(500).SendString(err.Error())
+		}
+		return c.JSON(buckets)
+	})
+
 	// Setup API routes
 	setupAPIRoutes(app, container)
 }
@@ -31,6 +44,15 @@ func setupAPIRoutes(app *fiber.App, container *container.Container) {
 
 	// Setup API-specific middlewares
 	middlewares.SetupAPIMiddlewares(api)
+
+	// Test route
+	api.Get("/ping", func(c *fiber.Ctx) error {
+		return c.Status(200).JSON(fiber.Map{"message": "pong"})
+	})
+
+	// Setup upload routes - Move to top for priority
+	setupUploadRoutes(api, container)
+
 	// Setup user routes
 	setupUserRoutes(api, container)
 
@@ -46,6 +68,8 @@ func setupAPIRoutes(app *fiber.App, container *container.Container) {
 	setupFavoriteRoutes(api, container)
 	setupReviewRoutes(api, container)
 	setupWardrobeRoutes(api, container)
+	// Setup content routes
+	setupContentRoutes(api, container)
 	// Setup AI prediction routes
 	setupAIRoutes(api, container)
 
@@ -238,4 +262,49 @@ func setupDashboardRoutes(app fiber.Router, c *container.Container) {
 	dashboardRoutes.Get("/user-analytics", c.Controllers.Dashboard.GetUserAnalytics)
 	dashboardRoutes.Get("/product-analytics", c.Controllers.Dashboard.GetProductAnalytics)
 	dashboardRoutes.Get("/revenue-analytics", c.Controllers.Dashboard.GetRevenueAnalytics)
+}
+
+// setupUploadRoutes configures all upload-related routes
+func setupUploadRoutes(api fiber.Router, c *container.Container) {
+	log.Println("Registering upload routes...")
+	
+	// Explicitly check if controller is nil
+	if c.Controllers.Upload == nil {
+		log.Fatal("Upload controller is nil!")
+	}
+
+	uploadRoutes := api.Group("/upload")
+	uploadRoutes.Use(middlewares.AuthMiddleware())
+	
+	// Add a debug route without auth to verify group works
+	uploadRoutes.Get("/ping", func(ctx *fiber.Ctx) error {
+		return ctx.SendString("Upload route ping")
+	})
+
+	uploadRoutes.Post("/image", func(ctx *fiber.Ctx) error {
+		log.Println("Upload image handler hit!")
+		return c.Controllers.Upload.UploadImage(ctx)
+	})
+
+	// Debug route to generate signed URL
+	uploadRoutes.Get("/sign", func(ctx *fiber.Ctx) error {
+		path := ctx.Query("path")
+		if path == "" {
+			return ctx.Status(400).SendString("path is required")
+		}
+		signedURL, err := c.Services.SupabaseStorage.GetSignedURL(path, 3600)
+		if err != nil {
+			return ctx.Status(500).SendString(err.Error())
+		}
+		return ctx.SendString(signedURL)
+	})
+}
+
+// setupContentRoutes configures all content-related routes
+func setupContentRoutes(api fiber.Router, c *container.Container) {
+	// Public content routes (no authentication required)
+	contentRoutes := api.Group("/content")
+	contentRoutes.Get("/faqs", c.Controllers.Content.GetFAQs)
+	contentRoutes.Get("/support-topics", c.Controllers.Content.GetSupportTopics)
+	contentRoutes.Get("/privacy-sections", c.Controllers.Content.GetPrivacySections)
 }

@@ -17,9 +17,12 @@ import (
 // SupabaseStorageService handles file uploads to Supabase Storage
 type SupabaseStorageService interface {
 	UploadScanImage(userID uint64, file multipart.File, filename, scanType string) (string, error)
+	UploadImage(file multipart.File, filename string, folder string) (string, error)
 	GetSignedURL(filePath string, expiresIn int) (string, error)
+	GetPublicURL(filePath string) string
 	DeleteFile(filePath string) error
 	DownloadAndDecryptFile(filePath string) ([]byte, error)
+	ListBuckets() ([]storage_go.Bucket, error)
 }
 
 type supabaseStorageService struct {
@@ -87,6 +90,34 @@ func (s *supabaseStorageService) UploadScanImage(userID uint64, file multipart.F
 	return filePath, nil
 }
 
+// UploadImage uploads a general image to Supabase Storage without encryption
+func (s *supabaseStorageService) UploadImage(file multipart.File, filename string, folder string) (string, error) {
+	// Reset file pointer
+	if _, err := file.Seek(0, 0); err != nil {
+		return "", fmt.Errorf("failed to reset file pointer: %w", err)
+	}
+
+	// Generate unique filename
+	ext := filepath.Ext(filename)
+	uniqueFilename := fmt.Sprintf("%s_%d%s", uuid.New().String(), time.Now().Unix(), ext)
+
+	// Path format: {folder}/{uniqueFilename}
+	filePath := fmt.Sprintf("%s/%s", folder, uniqueFilename)
+
+	// Upload file to Supabase
+	_, err := s.client.UploadFile(s.bucket, filePath, file)
+	if err != nil {
+		return "", fmt.Errorf("failed to upload to Supabase: %w", err)
+	}
+
+	return filePath, nil
+}
+
+// GetPublicURL returns the public URL for a file
+func (s *supabaseStorageService) GetPublicURL(filePath string) string {
+	return fmt.Sprintf("%s/storage/v1/object/public/%s/%s", s.supabaseURL, s.bucket, filePath)
+}
+
 // GetSignedURL generates a signed URL for temporary access
 func (s *supabaseStorageService) GetSignedURL(filePath string, expiresIn int) (string, error) {
 	if expiresIn == 0 {
@@ -128,4 +159,9 @@ func (s *supabaseStorageService) DownloadAndDecryptFile(filePath string) ([]byte
 	}
 
 	return decryptedBytes, nil
+}
+
+// ListBuckets lists all buckets in the project
+func (s *supabaseStorageService) ListBuckets() ([]storage_go.Bucket, error) {
+	return s.client.ListBuckets()
 }

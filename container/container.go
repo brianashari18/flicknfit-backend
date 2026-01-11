@@ -33,6 +33,7 @@ type Repositories struct {
 	FaceScanHistory repositories.FaceScanHistoryRepository
 	BodyScanHistory repositories.BodyScanHistoryRepository
 	ProductClick    repositories.ProductClickRepository
+	Content         repositories.ContentRepository
 }
 
 // Services holds all service instances
@@ -49,6 +50,7 @@ type Services struct {
 	ScanHistory     services.ScanHistoryService
 	SupabaseStorage services.SupabaseStorageService
 	Tracking        services.TrackingService
+	Content         services.ContentService
 }
 
 // Controllers holds all controller instances
@@ -65,6 +67,8 @@ type Controllers struct {
 	OAuth       *controllers.OAuthController
 	ScanHistory controllers.ScanHistoryController
 	Tracking    controllers.TrackingController
+	Upload      controllers.UploadController
+	Content     controllers.ContentController
 }
 
 // NewContainer creates and initializes a new container with all dependencies
@@ -101,6 +105,7 @@ func (c *Container) initRepositories() {
 		FaceScanHistory: repositories.NewFaceScanHistoryRepository(c.DB),
 		BodyScanHistory: repositories.NewBodyScanHistoryRepository(c.DB),
 		ProductClick:    repositories.NewProductClickRepository(c.DB),
+		Content:         repositories.NewContentRepository(c.DB),
 	}
 }
 
@@ -135,6 +140,7 @@ func (c *Container) initServices() {
 		SupabaseStorage: supabaseStorageService,
 		ScanHistory:     services.NewScanHistoryService(c.Repositories.FaceScanHistory, c.Repositories.BodyScanHistory, supabaseStorageService),
 		Tracking:        services.NewTrackingService(c.Repositories.ProductClick, c.Repositories.Product, c.Repositories.Brand),
+		Content:         services.NewContentService(c.Repositories.Content),
 	}
 }
 
@@ -153,5 +159,7 @@ func (c *Container) initControllers() {
 		OAuth:       controllers.NewOAuthController(c.Services.User, c.Services.Firebase),
 		ScanHistory: controllers.NewScanHistoryController(c.Services.ScanHistory, c.Services.SupabaseStorage),
 		Tracking:    controllers.NewTrackingController(c.Services.Tracking, c.Services.Product, c.Repositories.Brand),
+		Upload:      controllers.NewUploadController(c.Services.SupabaseStorage),
+		Content:     controllers.NewContentController(c.Services.Content),
 	}
 }

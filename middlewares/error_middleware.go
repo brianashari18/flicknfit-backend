@@ -16,7 +16,13 @@ func ErrorHandler() fiber.Handler {
 		err := c.Next()
 
 		if err != nil {
+			log.Printf("ErrorHandler caught error: %v", err)
 			return handleError(c, err)
+		}
+
+		// If status is 404 and no error was returned, it means route not found
+		if c.Response().StatusCode() == 404 {
+			log.Printf("404 Not Found: %s %s", c.Method(), c.Path())
 		}
 
 		return nil

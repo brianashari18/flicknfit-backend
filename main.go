@@ -41,7 +41,9 @@ import (
 // init runs before main() to load environment variables from the .env file.
 func init() {
 	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found, using system environment variables.")
+		log.Println("Warning: No .env file found, using system environment variables.")
+	} else {
+		log.Println("✓ .env file loaded successfully")
 	}
 }
 
@@ -91,6 +93,15 @@ func main() {
 	})
 	// Set up the API routes with middlewares
 	routes.SetupRoutes(app, db, appContainer)
+
+	// Print all registered routes for debugging
+	log.Println("Registered Routes:")
+	for _, routeStack := range app.Stack() {
+		for _, route := range routeStack {
+			log.Printf("  %s %s", route.Method, route.Path)
+		}
+	}
+
 	// Setup Simple Admin Dashboard
 	adminConfig := &admin.AdminConfig{
 		DB:     db,

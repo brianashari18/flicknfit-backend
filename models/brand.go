@@ -15,7 +15,7 @@ type Brand struct {
 	Description   string  `gorm:"not null" json:"description"`
 	Rating        float64 `gorm:"default:0.0" json:"rating"`
 	Reviewer      uint    `gorm:"default:0" json:"reviewer"`
-	LogoURL       string  `json:"logo_url"`
+	LogoURL       string  `gorm:"type:text" json:"logo_url"`
 	WebsiteURL    string  `json:"website_url"`
 	TotalProducts uint    `gorm:"default:0" json:"total_products"`
 
